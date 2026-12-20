@@ -33,7 +33,7 @@ from twisted.python import log
 # Trigger imports
 from trigger import exceptions
 from trigger.acl.queue import Queue
-from trigger.acl.tools import get_bulk_acls, process_bulk_loads
+from trigger.acl.tools import process_bulk_loads
 from trigger.conf import settings
 from trigger.netdevices import NetDevices
 from trigger.tacacsrc import Tacacsrc
@@ -294,7 +294,6 @@ def get_work(opts, args):  # noqa: PLR0912, PLR0915
     )  # set([x.startswith('acl.') and x[4:] or x for x in args[1:]])
 
     work = {}
-    bulk_acls = get_bulk_acls()
 
     def add_work(dev_name, acls):
         """A closure for the purpose of adding/updating ACLS for a given device."""  # noqa: D401
@@ -368,21 +367,21 @@ def get_work(opts, args):  # noqa: PLR0912, PLR0915
 
     # Process --bulk.  Only if not --bouncy.
     if not opts.bouncy:
-        work = process_bulk_loads(work, bulk_acls, force_bulk=opts.bulk)
+        work = process_bulk_loads(work, force_bulk=opts.bulk)
 
     # Process --exclude.
     if opts.exclude:
         # print 'stuff'
         exclude = set(opts.exclude)
-        for dev in work:
+        for dev in list(work):
             for ex in exclude:
                 if fnmatch.fnmatchcase(dev.nodeName, ex) or dev.nodeName.startswith(
                     ex + ".",
                 ):
                     del work[dev]
                     break
-        for dev, acls in work.items():
-            acls -= exclude  # noqa: PLW2901
+        for dev, acls in list(work.items()):
+            acls.difference_update(exclude)
             if len(acls) == 0:
                 del work[dev]
 

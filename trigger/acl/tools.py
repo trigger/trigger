@@ -403,8 +403,7 @@ def process_bulk_loads(work, max_hits=settings.BULK_MAX_HITS_DEFAULT, force_bulk
                         dev,
                         "\n",
                     )
-                if acl in settings.BULK_MAX_HITS:
-                    max_hits = settings.BULK_MAX_HITS[acl]
+                acl_max_hits = settings.BULK_MAX_HITS.get(acl, max_hits)
 
                 try:
                     prefix_site = prefix_pat.findall(dev.nodeName)[0]
@@ -416,11 +415,11 @@ def process_bulk_loads(work, max_hits=settings.BULK_MAX_HITS_DEFAULT, force_bulk
 
                 if DEBUG:
                     print(prefix_site), prefix_hits[prefix_site]
-                if prefix_hits[prefix_site] > max_hits:
+                if prefix_hits[prefix_site] > acl_max_hits:
                     msg = (
                         "Removing %s on %s from job queue: threshold of %d exceeded for "  # noqa: UP031
                         "'%s' devices in '%s'"
-                        % (acl, dev, max_hits, prefix_site[0], prefix_site[1])
+                        % (acl, dev, acl_max_hits, prefix_site[0], prefix_site[1])
                     )
                     print(msg)
                     if "log" in globals():
